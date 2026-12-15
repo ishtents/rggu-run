@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#17243b">
+<title>RGGU RUN — Beta 0.1</title>
+<style>
+:root{--navy:#17243b;--blue:#284d76;--gold:#e4b85c;--cream:#f6f1e7;--red:#a83d43}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2c;color:white;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+#game{position:fixed;inset:0;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.pill{background:#142238cc;border:1px solid #ffffff35;border-radius:14px;padding:9px 13px;backdrop-filter:blur(8px);font-weight:700;text-shadow:0 1px 2px #000}
+#topbar{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#scoreline{display:flex;gap:8px;flex-wrap:wrap}
+#timer{font-variant-numeric:tabular-nums}
+#soundBtn{pointer-events:auto;border:0;color:white;cursor:pointer;font-size:17px}
+#progress{position:absolute;left:14px;right:14px;top:66px;height:7px;background:#ffffff45;border-radius:9px;overflow:hidden}
+#progress>i{display:block;height:100%;width:0;background:var(--gold);transition:width .1s}
+#hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px}
+#touch{position:fixed;bottom:18px;left:0;right:0;display:none;justify-content:space-between;padding:0 18px;pointer-events:none}
+.touchgroup{display:flex;gap:10px;pointer-events:auto}
+.touchbtn{width:58px;height:58px;border-radius:18px;border:1px solid #ffffff55;background:#142238aa;color:white;font-size:23px;backdrop-filter:blur(8px);touch-action:none}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#101b2cdd,#182f4ddd);overflow:auto}
+.panel{width:min(560px,100%);background:var(--cream);color:var(--navy);border-radius:24px;padding:clamp(22px,5vw,38px);box-shadow:0 24px 80px #0008;max-height:94vh;overflow:auto}
+.brand{font-weight:1000;letter-spacing:.08em;font-size:clamp(28px,7vw,46px);margin:0;color:var(--navy)}
+.beta{display:inline-block;background:var(--gold);border-radius:7px;padding:4px 8px;font-size:11px;font-weight:900;letter-spacing:.12em;vertical-align:middle}
+.lead{color:#526176;line-height:1.5;margin:12px 0 20px}
+label{display:block;font-size:13px;font-weight:800;margin:15px 0 7px}
+input{width:100%;padding:13px 14px;border:1px solid #c9cdd2;border-radius:12px;background:white;color:var(--navy);font:inherit}
+.choices{display:flex;gap:10px}.choice{flex:1;border:2px solid #d5d8dc;background:white;color:var(--navy);border-radius:14px;padding:13px;cursor:pointer;font-weight:800}.choice.active{border-color:var(--blue);background:#e8eef5}
+button.primary{width:100%;margin-top:20px;padding:15px;border:0;border-radius:14px;background:var(--navy);color:white;font-size:16px;font-weight:900;cursor:pointer}
+button.primary:active,.choice:active{transform:scale(.99)}
+.small{font-size:12px;line-height:1.5;color:#687487;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+.stat{background:#e8edf2;border-radius:12px;padding:12px;text-align:center}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:#627084}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.tag{padding:7px 10px;background:#e8edf2;border-radius:9px;font-size:12px;font-weight:700}
+a{color:#284d76;font-weight:800}
+@media(max-width:650px){#touch{display:flex}#hint{bottom:92px;font-size:11px}.panel{padding:23px}.stats{gap:5px}.stat{padding:9px 4px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="topbar"><div id="scoreline"><div class="pill">⭐ <span id="score">0</span></div><div class="pill">Символы: <span id="symbols">0</span></div></div><div style="display:flex;gap:8px"><div class="pill" id="timer">01:00</div><button class="pill" id="soundBtn" aria-label="Звук">♫</button></div></div>
+ <div id="progress"><i id="bar"></i></div><div class="pill" id="hint">← → дорожка · ↑ прыжок · ↓ скольжение</div>
+</div>
+<div id="touch">
+ <div class="touchgroup"><button class="touchbtn" data-act="left">←</button><button class="touchbtn" data-act="right">→</button></div>
+ <div class="touchgroup"><button class="touchbtn" data-act="slide">↓</button><button class="touchbtn" data-act="jump">↑</button></div>
+</div>
+<div id="overlay"><div class="panel" id="panel">
+ <div><span class="beta">BETA 0.1</span></div>
+ <h1 class="brand">RGGU RUN</h1>
+ <p class="lead">Твой путь в РГГУ начинается здесь. Преодолей маршрут, собери символы направлений и доберись до университета за 60 секунд.</p>
+ <label for="playerName">Как тебя зовут?</label><input id="playerName" maxlength="18" placeholder="Твоё имя" autocomplete="given-name">
+ <label>Выбери персонажа</label><div class="choices"><button class="choice active" data-char="boy">👨🏻‍🎓 Студент</button><button class="choice" data-char="girl">👩🏻‍🎓 Студентка</button></div>
+ <div class="small">Управление: стрелки на клавиатуре или свайпы на телефоне. ← → смена полосы, ↑ прыжок, ↓ скольжение.</div>
+ <button class="primary" id="start">Начать путешествие</button>
+ <p class="small">Демонстрационная бета-версия независимого профориентационного проекта. Не является официальным ресурсом РГГУ.</p>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc3d6);scene.fog=new THREE.Fog(0x9fc3d6,32,105);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,180);
+camera.position.set(0,5.2,10.5);camera.lookAt(0,1.2,-8);
+scene.add(new THREE.HemisphereLight(0xeaf5ff,0x59604f,2.0));
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-5,12,8);sun.castShadow=true;scene.add(sun);
+const mats={road:new THREE.MeshStandardMaterial({color:0x555d67,roughness:.95}),line:new THREE.MeshStandardMaterial({color:0xe8dfc7}),grass:new THREE.MeshStandardMaterial({color:0x78966d}),navy:new THREE.MeshStandardMaterial({color:0x263e5c}),cream:new THREE.MeshStandardMaterial({color:0xe8dfc7}),red:new THREE.MeshStandardMaterial({color:0xa94a4b}),gold:new THREE.MeshStandardMaterial({color:0xe7bd62,metalness:.2,roughness:.5}),blue:new THREE.MeshStandardMaterial({color:0x547da0}),dark:new THREE.MeshStandardMaterial({color:0x26313c}),skin:new THREE.MeshStandardMaterial({color:0xe2b18e}),white:new THREE.MeshStandardMaterial({color:0xf4f1e8}),green:new THREE.MeshStandardMaterial({color:0x638d66})};
+const box=(w,h,d,mat,x,y,z,parent=scene)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
+const ground=box(200,.3,180,mats.grass,0,-.35,-65);
+const road=box(9,.15,180,mats.road,0,-.18,-65);
+for(let z=8;z>-150;z-=5){box(.09,.025,2.3,mats.line,-1.5,-.09,z);box(.09,.025,2.3,mats.line,1.5,-.09,z)}
+// Side scenery and stylized blocks
+const scenery=[];
+function building(x,z,w,h,color){let g=new THREE.Group();scene.add(g);box(w,h,3,new THREE.MeshStandardMaterial({color}),x,h/2-.12,z,g);for(let y=0;y<h-.5;y+=1.25)for(let xx=-w/2+.5;xx<w/2-.2;xx+=.9)box(.32,.42,.04,mats.cream,x+xx,y+.55,z-1.53,g);scenery.push(g)}
+for(let i=0;i<24;i++){let z=-i*7-8;building(-7.8,z,3+Math.random()*2,3+Math.random()*5,[0xd6c6a9,0xc0cbd0,0xb7b9ad,0xd4b9a7][i%4]);building(7.8,z,3+Math.random()*2,4+Math.random()*5,[0xc8d0d2,0xd8c6ae,0xb5c3b4,0xd2b5a8][i%4]);}
+const track=new THREE.Group();scene.add(track);
+// Player stylized low-poly student
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,3);
+const body=box(.65,.85,.38,mats.navy,0,1.15,0,player);body.position.y=1.15;
+const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),mats.skin);head.position.set(0,1.82,0);head.castShadow=true;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.29,12,8,0,Math.PI*2,0,Math.PI/2),mats.dark);hair.position.set(0,1.91,-.01);player.add(hair);
+const backpack=box(.48,.52,.2,mats.red,0,1.18,.27,player);
+const legs=[];for(let s of [-1,1]){let leg=box(.23,.65,.25,mats.blue,s*.19,.45,0,player);legs.push(leg)}
+const arms=[];for(let s of [-1,1])arms.push(box(.2,.62,.22,mats.skin,s*.43,1.18,0,player));
+let girl=false;
+function setCharacter(type){girl=type==='girl';const coat=girl?mats.red:mats.navy;body.material=coat;hair.material.color.set(girl?0x4b3027:0x30251f);backpack.material.color.set(girl?0xe5b85e:0xa94a4b)}
+// Obstacles and collectibles
+const obstacles=[],collectibles=[];
+const symbolNames=['Медиа','Международные отношения','История','Психология','Дизайн','Право'];
+const symbolColors=[0x4d83b6,0x4c9a83,0xc58a45,0x9878b5,0xd16f78,0x65768d];
+function spawnObstacle(lane,z){let g=new THREE.Group();scene.add(g);let type=Math.floor(Math.random()*3);if(type===0){box(1.05,1.1,.7,mats.red,0,.55,0,g);box(1.12,.12,.76,mats.gold,0,1.12,0,g)}else if(type===1){box(1.1,.22,.9,mats.gold,0,1.55,0,g);box(.13,1.5,.9,mats.navy,-.48,.75,0,g);box(.13,1.5,.9,mats.navy,.48,.75,0,g)}else{box(1.1,.55,.75,mats.blue,0,.28,0,g);box(1.15,.12,.8,mats.gold,0,.6,0,g)}g.position.set(lane*3,0,z);g.userData={type,hit:false};obstacles.push(g)}
+function spawnCollect(lane,z){let ix=Math.floor(Math.random()*symbolNames.length),g=new THREE.Group();scene.add(g);let coin=new THREE.Mesh(new THREE.OctahedronGeometry(.42,0),new THREE.MeshStandardMaterial({color:symbolColors[ix],metalness:.25,roughness:.35,emissive:symbolColors[ix],emissiveIntensity:.18}));coin.position.y=1.35;g.add(coin);let ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.055,6,16),mats.gold);ring.position.y=1.35;g.add(ring);g.position.set(lane*3,0,z);g.userData={name:symbolNames[ix],collected:false};collectibles.push(g)}
+let lane=0,vy=0,jumping=false,sliding=0,alive=false,elapsed=0,score=0,got=[],speed=17,spawnClock=0,stage=0,selected='boy',playerName='Друг';
+const $=s=>document.querySelector(s);
+function laneMove(n){if(!alive)return;lane=Math.max(-1,Math.min(1,lane+n))}
+function jump(){if(alive&&!jumping){vy=8.5;jumping=true}}
+function slide(){if(alive){sliding=.55}}
+function action(a){if(a==='left')laneMove(-1);if(a==='right')laneMove(1);if(a==='jump')jump();if(a==='slide')slide()}
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')action('left');if(e.key==='ArrowRight'||e.key==='d')action('right');if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')action('jump');if(e.key==='ArrowDown'||e.key==='s')action('slide')});
+let touchX=0,touchY=0;addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY},{passive:true});addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;if(Math.abs(dx)>Math.abs(dy))action(dx>0?'right':'left');else action(dy<0?'jump':'slide')},{passive:true});
+document.querySelectorAll('.touchbtn').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();action(b.dataset.act)}));
+document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.choice').forEach(x=>x.classList.remove('active'));b.classList.add('active');selected=b.dataset.char;setCharacter(selected)}));
+let soundOn=true,audioCtx=null;
+$('#soundBtn').onclick=()=>{soundOn=!soundOn;$('#soundBtn').textContent=soundOn?'♫':'♪̸';if(soundOn)beep(540,.07)};
+function beep(freq=650,dur=.08){if(!soundOn)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;g.gain.value=.045;o.connect(g);g.connect(audioCtx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.stop(audioCtx.currentTime+dur)}catch(e){}}
+function start(){playerName=$('#playerName').value.trim()||'Абитуриент';$('#overlay').style.display='none';$('#hud').style.display='block';alive=true;elapsed=0;score=0;got=[];lane=0;player.position.set(0,0,3);vy=0;jumping=false;sliding=0;speed=17;spawnClock=0;for(let a of obstacles)scene.remove(a);for(let a of collectibles)scene.remove(a);obstacles.length=0;collectibles.length=0;$('#score').textContent='0';$('#symbols').textContent='0';}
+$('#start').onclick=start;
+function finish(){alive=false;$('#hud').style.display='none';let best=Number(localStorage.getItem('rggurun_best')||0);let isBest=score>best;if(isBest){best=score;localStorage.setItem('rggurun_best',String(best))}let names=[...new Set(got)];$('#panel').innerHTML=`<span class="beta">BETA 0.1 · РЕЗУЛЬТАТ</span><h1 class="brand">Ты добрался до РГГУ!</h1><p class="lead">${escapeHtml(playerName)}, твой маршрут завершён. Спасибо за путешествие!</p><div class="stats"><div class="stat"><b>${score}</b><span>очков</span></div><div class="stat"><b>${got.length}</b><span>символов</span></div><div class="stat"><b>${best}</b><span>личный рекорд</span></div></div><b>${isBest?'Новый личный рекорд!':'Твои интересы в этом забеге'}</b><div class="tags">${names.length?names.map(n=>`<span class="tag">${n}</span>`).join(''):'<span class="tag">Попробуй собрать символы направлений в следующем забеге</span>'}</div><p class="lead" style="margin-top:18px">Узнай больше об университете и направлениях подготовки.</p><button class="primary" id="again">Повторить забег</button><p class="small"><a href="https://www.rsuh.ru/" target="_blank" rel="noopener">Официальный сайт РГГУ</a> · <a href="https://www.rsuh.ru/abitur/" target="_blank" rel="noopener">Абитуриентам</a></p><p class="small">Демонстрационная бета-версия независимого проекта, не являющаяся официальным ресурсом РГГУ.</p>`;$('#overlay').style.display='flex';$('#again').onclick=()=>{location.reload()}}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+if(alive){elapsed+=dt;let progress=Math.min(elapsed/60,1);speed=17+progress*5;$('#timer').textContent='00:'+String(Math.max(0,Math.ceil(60-elapsed))).padStart(2,'0');$('#bar').style.width=(progress*100)+'%';
+let nextStage=progress<.2?0:progress<.42?1:progress<.72?2:3;if(nextStage!==stage){stage=nextStage;beep(440+stage*90,.12);scene.background.set([0x9fc3d6,0x91a9b5,0xb5a58e,0x9cb6c5][stage]);scene.fog.color.copy(scene.background)}
+player.position.x+=(lane*3-player.position.x)*Math.min(1,dt*13);if(jumping){vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<=0){player.position.y=0;vy=0;jumping=false}}if(sliding>0)sliding-=dt;player.scale.y=sliding>0?.58:1;
+legs[0].rotation.x=Math.sin(elapsed*15)*.65;legs[1].rotation.x=-Math.sin(elapsed*15)*.65;arms[0].rotation.x=-legs[0].rotation.x*.7;arms[1].rotation.x=-legs[1].rotation.x*.7;player.rotation.z+=(lane*.035-player.rotation.z)*dt*7;
+spawnClock-=dt;if(spawnClock<=0){let l=Math.floor(Math.random()*3)-1;if(Math.random()<.66)spawnObstacle(l,-85);else spawnCollect(l,-85);if(Math.random()<.5)spawnCollect(Math.floor(Math.random()*3)-1,-91);spawnClock=Math.max(.48,1.05-progress*.35)}
+for(let o of [...obstacles]){o.position.z+=speed*dt;if(o.position.z>7){scene.remove(o);obstacles.splice(obstacles.indexOf(o),1);continue}if(!o.userData.hit&&Math.abs(o.position.z-player.position.z)<.85&&Math.abs(o.position.x-player.position.x)<1.1){let safe=o.userData.type===1?sliding>0:jumping&&player.position.y>.8;if(!safe){o.userData.hit=true;beep(130,.2);finish();break}}}
+for(let c of [...collectibles]){c.position.z+=speed*dt;c.rotation.y+=dt*2.5;if(c.position.z>7){scene.remove(c);collectibles.splice(collectibles.indexOf(c),1);continue}if(!c.userData.collected&&Math.abs(c.position.z-player.position.z)<1&&Math.abs(c.position.x-player.position.x)<1.15){c.userData.collected=true;score+=100;got.push(c.userData.name);$('#score').textContent=score;$('#symbols').textContent=got.length;beep(820,.09);scene.remove(c);collectibles.splice(collectibles.indexOf(c),1)}}
+road.position.z= -65;ground.position.z=-65;
+for(let g of scenery){g.position.z+=speed*dt;if(g.position.z>15)g.position.z-=168}
+if(elapsed>=60)finish();
+}
+camera.position.x+=(player.position.x*.22-camera.position.x)*dt*2;camera.lookAt(player.position.x*.15,1.15,-7);
+renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+</script>
+</body></html>
