@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#17243b">
-<title>RGGU RUN — Beta 0.1</title>
+<title>RGGU RUN — Beta 0.2</title>
 <style>
 :root{--navy:#17243b;--blue:#284d76;--gold:#e4b85c;--cream:#f6f1e7;--red:#a83d43}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2c;color:white;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -50,7 +50,7 @@ a{color:#284d76;font-weight:800}
  <div class="touchgroup"><button class="touchbtn" data-act="slide">↓</button><button class="touchbtn" data-act="jump">↑</button></div>
 </div>
 <div id="overlay"><div class="panel" id="panel">
- <div><span class="beta">BETA 0.1</span></div>
+ <div><span class="beta">BETA 0.2</span></div>
  <h1 class="brand">RGGU RUN</h1>
  <p class="lead">Твой путь в РГГУ начинается здесь. Преодолей маршрут, собери символы направлений и доберись до университета за 60 секунд.</p>
  <label for="playerName">Как тебя зовут?</label><input id="playerName" maxlength="18" placeholder="Твоё имя" autocomplete="given-name">
@@ -80,6 +80,13 @@ for(let z=8;z>-150;z-=5){box(.09,.025,2.3,mats.line,-1.5,-.09,z);box(.09,.025,2.
 const scenery=[];
 function building(x,z,w,h,color){let g=new THREE.Group();scene.add(g);box(w,h,3,new THREE.MeshStandardMaterial({color}),x,h/2-.12,z,g);for(let y=0;y<h-.5;y+=1.25)for(let xx=-w/2+.5;xx<w/2-.2;xx+=.9)box(.32,.42,.04,mats.cream,x+xx,y+.55,z-1.53,g);scenery.push(g)}
 for(let i=0;i<24;i++){let z=-i*7-8;building(-7.8,z,3+Math.random()*2,3+Math.random()*5,[0xd6c6a9,0xc0cbd0,0xb7b9ad,0xd4b9a7][i%4]);building(7.8,z,3+Math.random()*2,4+Math.random()*5,[0xc8d0d2,0xd8c6ae,0xb5c3b4,0xd2b5a8][i%4]);}
+// Дополнительное городское окружение: деревья, фонари и остановки.
+const treeMats=[0x547b55,0x66865b,0x789260].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+const woodMat=new THREE.MeshStandardMaterial({color:0x705846});
+function addTree(x,z){const g=new THREE.Group();scene.add(g);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.19,1.35,7),woodMat);trunk.position.y=.65;g.add(trunk);for(let k=0;k<3;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.72-k*.08,1),treeMats[(k+Math.floor(Math.abs(z)))%treeMats.length]);crown.position.set((k-1)*.22,1.55+k*.24,0);g.add(crown)}g.position.set(x,0,z);scenery.push(g)}
+function addLamp(x,z){const g=new THREE.Group();scene.add(g);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,4.2,8),mats.dark);pole.position.y=2.1;g.add(pole);const arm=box(.75,.07,.07,mats.dark,.3,4.12,0,g);const glow=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshStandardMaterial({color:0xffe6a3,emissive:0xffc45b,emissiveIntensity:.65}));glow.position.set(.62,3.98,0);g.add(glow);g.position.set(x,0,z);scenery.push(g)}
+function addStop(x,z){const g=new THREE.Group();scene.add(g);box(1.7,.12,.55,mats.navy,0,1.65,0,g);box(1.7,.08,.08,mats.gold,0,2.1,0,g);for(const sx of [-.78,.78])box(.08,2,.08,mats.dark,sx,1,0,g);box(1.5,.9,.035,mats.blue,0,1.08,-.24,g);box(1.35,.08,.5,mats.dark,0,.52,0,g);g.position.set(x,0,z);scenery.push(g)}
+for(let i=0;i<15;i++){const z=-i*11-13;addTree(i%2?-10.2:10.2,z);addLamp(i%2?10.2:-10.2,z-4);if(i%4===1)addStop(i%2?-8.8:8.8,z-5)}
 const track=new THREE.Group();scene.add(track);
 // Player stylized low-poly student
 const player=new THREE.Group();scene.add(player);player.position.set(0,0,3);
@@ -112,7 +119,7 @@ $('#soundBtn').onclick=()=>{soundOn=!soundOn;$('#soundBtn').textContent=soundOn?
 function beep(freq=650,dur=.08){if(!soundOn)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;g.gain.value=.045;o.connect(g);g.connect(audioCtx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.stop(audioCtx.currentTime+dur)}catch(e){}}
 function start(){playerName=$('#playerName').value.trim()||'Абитуриент';$('#overlay').style.display='none';$('#hud').style.display='block';alive=true;elapsed=0;score=0;got=[];lane=0;player.position.set(0,0,3);vy=0;jumping=false;sliding=0;speed=17;spawnClock=0;for(let a of obstacles)scene.remove(a);for(let a of collectibles)scene.remove(a);obstacles.length=0;collectibles.length=0;$('#score').textContent='0';$('#symbols').textContent='0';}
 $('#start').onclick=start;
-function finish(){alive=false;$('#hud').style.display='none';let best=Number(localStorage.getItem('rggurun_best')||0);let isBest=score>best;if(isBest){best=score;localStorage.setItem('rggurun_best',String(best))}let names=[...new Set(got)];$('#panel').innerHTML=`<span class="beta">BETA 0.1 · РЕЗУЛЬТАТ</span><h1 class="brand">Ты добрался до РГГУ!</h1><p class="lead">${escapeHtml(playerName)}, твой маршрут завершён. Спасибо за путешествие!</p><div class="stats"><div class="stat"><b>${score}</b><span>очков</span></div><div class="stat"><b>${got.length}</b><span>символов</span></div><div class="stat"><b>${best}</b><span>личный рекорд</span></div></div><b>${isBest?'Новый личный рекорд!':'Твои интересы в этом забеге'}</b><div class="tags">${names.length?names.map(n=>`<span class="tag">${n}</span>`).join(''):'<span class="tag">Попробуй собрать символы направлений в следующем забеге</span>'}</div><p class="lead" style="margin-top:18px">Узнай больше об университете и направлениях подготовки.</p><button class="primary" id="again">Повторить забег</button><p class="small"><a href="https://www.rsuh.ru/" target="_blank" rel="noopener">Официальный сайт РГГУ</a> · <a href="https://www.rsuh.ru/abitur/" target="_blank" rel="noopener">Абитуриентам</a></p><p class="small">Демонстрационная бета-версия независимого проекта, не являющаяся официальным ресурсом РГГУ.</p>`;$('#overlay').style.display='flex';$('#again').onclick=()=>{location.reload()}}
+function finish(){alive=false;$('#hud').style.display='none';let best=Number(localStorage.getItem('rggurun_best')||0);let isBest=score>best;if(isBest){best=score;localStorage.setItem('rggurun_best',String(best))}let names=[...new Set(got)];$('#panel').innerHTML=`<span class="beta">BETA 0.2 · РЕЗУЛЬТАТ</span><h1 class="brand">Ты добрался до РГГУ!</h1><p class="lead">${escapeHtml(playerName)}, твой маршрут завершён. Спасибо за путешествие!</p><div class="stats"><div class="stat"><b>${score}</b><span>очков</span></div><div class="stat"><b>${got.length}</b><span>символов</span></div><div class="stat"><b>${best}</b><span>личный рекорд</span></div></div><b>${isBest?'Новый личный рекорд!':'Твои интересы в этом забеге'}</b><div class="tags">${names.length?names.map(n=>`<span class="tag">${n}</span>`).join(''):'<span class="tag">Попробуй собрать символы направлений в следующем забеге</span>'}</div><p class="lead" style="margin-top:18px">Узнай больше об университете и направлениях подготовки.</p><button class="primary" id="again">Повторить забег</button><p class="small"><a href="https://www.rsuh.ru/" target="_blank" rel="noopener">Официальный сайт РГГУ</a> · <a href="https://www.rsuh.ru/abitur/" target="_blank" rel="noopener">Абитуриентам</a></p><p class="small">Демонстрационная бета-версия независимого проекта, не являющаяся официальным ресурсом РГГУ.</p>`;$('#overlay').style.display='flex';$('#again').onclick=()=>{location.reload()}}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
