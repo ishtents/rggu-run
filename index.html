@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#17243b">
-<title>RGGU RUN — Beta 0.2</title>
+<title>RGGU RUN — Beta 0.3</title>
 <style>
 :root{--navy:#17243b;--blue:#284d76;--gold:#e4b85c;--cream:#f6f1e7;--red:#a83d43}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2c;color:white;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -43,17 +43,17 @@ a{color:#284d76;font-weight:800}
 <canvas id="game"></canvas>
 <div id="hud">
  <div id="topbar"><div id="scoreline"><div class="pill">⭐ <span id="score">0</span></div><div class="pill">Символы: <span id="symbols">0</span></div></div><div style="display:flex;gap:8px"><div class="pill" id="timer">01:00</div><button class="pill" id="soundBtn" aria-label="Звук">♫</button></div></div>
- <div id="progress"><i id="bar"></i></div><div class="pill" id="hint">← → дорожка · ↑ прыжок · ↓ скольжение</div>
+ <div id="progress"><i id="bar"></i></div><div class="pill" id="hint">Подмосковье · ← → дорожка · ↑ прыжок · ↓ скольжение</div>
 </div>
 <div id="touch">
  <div class="touchgroup"><button class="touchbtn" data-act="left">←</button><button class="touchbtn" data-act="right">→</button></div>
  <div class="touchgroup"><button class="touchbtn" data-act="slide">↓</button><button class="touchbtn" data-act="jump">↑</button></div>
 </div>
 <div id="overlay"><div class="panel" id="panel">
- <div><span class="beta">BETA 0.2</span></div>
+ <div><span class="beta">BETA 0.3 · НОВЫЙ МАРШРУТ</span></div>
  <h1 class="brand">RGGU RUN</h1>
- <p class="lead">Твой путь в РГГУ начинается здесь. Преодолей маршрут, собери символы направлений и доберись до университета за 60 секунд.</p>
- <label for="playerName">Как тебя зовут?</label><input id="playerName" maxlength="18" placeholder="Твоё имя" autocomplete="given-name">
+ <p class="lead">60 секунд до университета. Пройди путь от Подмосковья через вокзал и улицы Москвы к главному зданию РГГУ. Собирай символы направлений и обходи препятствия.</p>
+ <div class="tags"><span class="tag">🏙 4 этапа маршрута</span><span class="tag">🎓 Финал у РГГУ</span><span class="tag">⏱ 60 секунд</span></div><label for="playerName">Как тебя зовут?</label><input id="playerName" maxlength="18" placeholder="Твоё имя" autocomplete="given-name">
  <label>Выбери персонажа</label><div class="choices"><button class="choice active" data-char="boy">👨🏻‍🎓 Студент</button><button class="choice" data-char="girl">👩🏻‍🎓 Студентка</button></div>
  <div class="small">Управление: стрелки на клавиатуре или свайпы на телефоне. ← → смена полосы, ↑ прыжок, ↓ скольжение.</div>
  <button class="primary" id="start">Начать путешествие</button>
@@ -64,13 +64,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc3d6);scene.fog=new THREE.Fog(0x9fc3d6,32,105);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,180);
 camera.position.set(0,5.2,10.5);camera.lookAt(0,1.2,-8);
 scene.add(new THREE.HemisphereLight(0xeaf5ff,0x59604f,2.0));
-const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-5,12,8);sun.castShadow=true;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffedcf,2.8);sun.position.set(-5,12,8);sun.castShadow=true;scene.add(sun);
 const mats={road:new THREE.MeshStandardMaterial({color:0x555d67,roughness:.95}),line:new THREE.MeshStandardMaterial({color:0xe8dfc7}),grass:new THREE.MeshStandardMaterial({color:0x78966d}),navy:new THREE.MeshStandardMaterial({color:0x263e5c}),cream:new THREE.MeshStandardMaterial({color:0xe8dfc7}),red:new THREE.MeshStandardMaterial({color:0xa94a4b}),gold:new THREE.MeshStandardMaterial({color:0xe7bd62,metalness:.2,roughness:.5}),blue:new THREE.MeshStandardMaterial({color:0x547da0}),dark:new THREE.MeshStandardMaterial({color:0x26313c}),skin:new THREE.MeshStandardMaterial({color:0xe2b18e}),white:new THREE.MeshStandardMaterial({color:0xf4f1e8}),green:new THREE.MeshStandardMaterial({color:0x638d66})};
 const box=(w,h,d,mat,x,y,z,parent=scene)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
 const ground=box(200,.3,180,mats.grass,0,-.35,-65);
@@ -87,6 +87,47 @@ function addTree(x,z){const g=new THREE.Group();scene.add(g);const trunk=new THR
 function addLamp(x,z){const g=new THREE.Group();scene.add(g);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,4.2,8),mats.dark);pole.position.y=2.1;g.add(pole);const arm=box(.75,.07,.07,mats.dark,.3,4.12,0,g);const glow=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshStandardMaterial({color:0xffe6a3,emissive:0xffc45b,emissiveIntensity:.65}));glow.position.set(.62,3.98,0);g.add(glow);g.position.set(x,0,z);scenery.push(g)}
 function addStop(x,z){const g=new THREE.Group();scene.add(g);box(1.7,.12,.55,mats.navy,0,1.65,0,g);box(1.7,.08,.08,mats.gold,0,2.1,0,g);for(const sx of [-.78,.78])box(.08,2,.08,mats.dark,sx,1,0,g);box(1.5,.9,.035,mats.blue,0,1.08,-.24,g);box(1.35,.08,.5,mats.dark,0,.52,0,g);g.position.set(x,0,z);scenery.push(g)}
 for(let i=0;i<15;i++){const z=-i*11-13;addTree(i%2?-10.2:10.2,z);addLamp(i%2?10.2:-10.2,z-4);if(i%4===1)addStop(i%2?-8.8:8.8,z-5)}
+
+// Большие сюжетные декорации маршрута: вокзал, поезд, город и РГГУ.
+const routeSets=[];
+function makeRouteSet(){const g=new THREE.Group();scene.add(g);routeSets.push(g);scenery.push(g);return g}
+function signTexture(lines,bg='#203a5b',fg='#fff4dc'){
+ const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
+ x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+ x.font='900 78px Arial';x.fillText(lines[0],512,92);x.font='700 36px Arial';if(lines[1])x.fillText(lines[1],512,178);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,roughness:.7});
+}
+function makeSuburbSet(){const g=makeRouteSet();
+ for(let side of [-1,1]){for(let z=-27;z<0;z+=9){const w=3.8,h=3.2+(Math.abs(z)%3)*.35;box(w,h,3,side<0?mats.cream:mats.white,side*9,h/2,z,g);box(w+.25,.35,3.3,mats.red,side*9,h+.18,z,g);for(let xx of [-1,1])box(.7,.9,.08,mats.blue,side*9+xx,.9,z-1.55,g);box(.9,1.35,.1,mats.navy,side*9,.7,z-1.57,g)}}
+ return g}
+function makeStationSet(){const g=makeRouteSet();
+ box(12,.25,30,mats.cream,-9,.05,-12,g);box(12,.18,30,mats.dark,-9,.2,-12,g);
+ for(let z=-25;z<4;z+=7){box(.22,5,.22,mats.navy,-14,2.7,z,g);box(.22,5,.22,mats.navy,-4,2.7,z,g);box(10,.2,.3,mats.gold,-9,5.1,z,g)}
+ box(10,.35,1.1,mats.navy,-9,5.45,-13,g);box(9.5,.22,.12,mats.gold,-9,5.72,-13,g);
+ const board=new THREE.Mesh(new THREE.PlaneGeometry(8,1.8),signTexture(['МОСКВА','ВОКЗАЛ · ПУТЬ ПРОДОЛЖАЕТСЯ']));board.position.set(-9,4.4,-13);board.rotation.y=Math.PI/2;g.add(board);
+ // Поезд расположен за платформой: игрок бежит по городской дорожке, не по рельсам.
+ const train=new THREE.Group();g.add(train);box(3.2,3.5,26,mats.cream,0,1.85,0,train);box(3.25,.65,26,mats.navy,0,3.55,0,train);box(3.28,.22,26,mats.red,0,.35,0,train);
+ for(let z=-11;z<=11;z+=3.1){box(.08,1.1,.12,mats.gold,-1.62,2.35,z,train);box(.08,1.1,.12,mats.gold,1.62,2.35,z,train);box(2.7,.12,.08,mats.dark,0,1.65,z,train)}
+ for(let z=-10;z<=10;z+=2.5){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.18,12),mats.dark);w.rotation.z=Math.PI/2;w.position.set(-1.6,.48,z);train.add(w);const w2=w.clone();w2.position.x=1.6;train.add(w2)}
+ train.position.set(-15,0,-12);return g}
+function makeCitySet(){const g=makeRouteSet();
+ // Центральная городская арка, витрины и дорожные указатели.
+ for(let side of [-1,1]){box(3.8,7,3,mats.red,side*9,3.4,-12,g);box(4.1,.35,3.2,mats.gold,side*9,7.05,-12,g);for(let y=1;y<6;y+=1.5)for(let x=-1.1;x<=1.1;x+=2.2)box(.8,.9,.08,mats.cream,side*9+x,y,-13.55,g)}
+ const ad=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.5),signTexture(['МОСКВА','ГОРОД ВОЗМОЖНОСТЕЙ'],'#a94a4b','#fff7e8'));ad.position.set(9,5.2,-13.58);g.add(ad);
+ for(let z=-26;z<3;z+=8){box(1.1,2.4,.15,mats.navy,5.8,1.2,z,g);box(1,.12,.18,mats.gold,5.8,2.35,z,g)}
+ return g}
+function makeUniversitySet(){const g=makeRouteSet();
+ // Торжественный фасад и входная группа, стилизованный образ университетского корпуса.
+ box(19,10,3,mats.cream,0,5,-18,g);box(19.5,.5,3.4,mats.red,0,10.15,-18,g);box(19,.35,3.3,mats.gold,0,9.55,-18,g);
+ for(let x=-8;x<=8;x+=2.3){box(.85,3.5,.16,mats.navy,x,5.9,-19.62,g);box(1.05,.15,.25,mats.gold,x,7.7,-19.55,g);box(1.05,.15,.25,mats.gold,x,4.15,-19.55,g)}
+ box(5.2,4.8,3.4,mats.red,0,2.4,-15.9,g);box(5.8,.35,3.8,mats.gold,0,4.85,-15.9,g);
+ const logo=new THREE.Mesh(new THREE.PlaneGeometry(8.5,2.1),signTexture(['РГГУ','РОССИЙСКИЙ ГОСУДАРСТВЕННЫЙ ГУМАНИТАРНЫЙ УНИВЕРСИТЕТ'],'#213a59','#f5e9d1'));logo.position.set(0,8.7,-19.62);g.add(logo);
+ for(let x of [-7,-5,5,7]){const col=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,5,12),mats.gold);col.position.set(x,2.5,-13.7);g.add(col)}
+ // Флагштоки у входа.
+ for(let x of [-11,11]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,8,8),mats.dark);pole.position.set(x,4,-17);g.add(pole);const flag=box(1.4,.8,.04,x<0?mats.red:mats.blue,x+(x<0?.7:-.7),7.1,-17,g)}
+ return g}
+makeSuburbSet();makeStationSet();makeCitySet();makeUniversitySet();routeSets.forEach((g,i)=>{g.visible=i===0;g.position.z=-112});
+
 const track=new THREE.Group();scene.add(track);
 // Player stylized low-poly student
 const player=new THREE.Group();scene.add(player);player.position.set(0,0,3);
@@ -117,16 +158,16 @@ document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>{
 let soundOn=true,audioCtx=null;
 $('#soundBtn').onclick=()=>{soundOn=!soundOn;$('#soundBtn').textContent=soundOn?'♫':'♪̸';if(soundOn)beep(540,.07)};
 function beep(freq=650,dur=.08){if(!soundOn)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;g.gain.value=.045;o.connect(g);g.connect(audioCtx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.stop(audioCtx.currentTime+dur)}catch(e){}}
-function start(){playerName=$('#playerName').value.trim()||'Абитуриент';$('#overlay').style.display='none';$('#hud').style.display='block';alive=true;elapsed=0;score=0;got=[];lane=0;player.position.set(0,0,3);vy=0;jumping=false;sliding=0;speed=17;spawnClock=0;for(let a of obstacles)scene.remove(a);for(let a of collectibles)scene.remove(a);obstacles.length=0;collectibles.length=0;$('#score').textContent='0';$('#symbols').textContent='0';}
+function start(){stage=0;routeSets.forEach((g,i)=>{g.visible=i===0;g.position.z=-112});playerName=$('#playerName').value.trim()||'Абитуриент';$('#overlay').style.display='none';$('#hud').style.display='block';alive=true;elapsed=0;score=0;got=[];lane=0;player.position.set(0,0,3);vy=0;jumping=false;sliding=0;speed=17;spawnClock=0;for(let a of obstacles)scene.remove(a);for(let a of collectibles)scene.remove(a);obstacles.length=0;collectibles.length=0;$('#score').textContent='0';$('#symbols').textContent='0';}
 $('#start').onclick=start;
-function finish(){alive=false;$('#hud').style.display='none';let best=Number(localStorage.getItem('rggurun_best')||0);let isBest=score>best;if(isBest){best=score;localStorage.setItem('rggurun_best',String(best))}let names=[...new Set(got)];$('#panel').innerHTML=`<span class="beta">BETA 0.2 · РЕЗУЛЬТАТ</span><h1 class="brand">Ты добрался до РГГУ!</h1><p class="lead">${escapeHtml(playerName)}, твой маршрут завершён. Спасибо за путешествие!</p><div class="stats"><div class="stat"><b>${score}</b><span>очков</span></div><div class="stat"><b>${got.length}</b><span>символов</span></div><div class="stat"><b>${best}</b><span>личный рекорд</span></div></div><b>${isBest?'Новый личный рекорд!':'Твои интересы в этом забеге'}</b><div class="tags">${names.length?names.map(n=>`<span class="tag">${n}</span>`).join(''):'<span class="tag">Попробуй собрать символы направлений в следующем забеге</span>'}</div><p class="lead" style="margin-top:18px">Узнай больше об университете и направлениях подготовки.</p><button class="primary" id="again">Повторить забег</button><p class="small"><a href="https://www.rsuh.ru/" target="_blank" rel="noopener">Официальный сайт РГГУ</a> · <a href="https://www.rsuh.ru/abitur/" target="_blank" rel="noopener">Абитуриентам</a></p><p class="small">Демонстрационная бета-версия независимого проекта, не являющаяся официальным ресурсом РГГУ.</p>`;$('#overlay').style.display='flex';$('#again').onclick=()=>{location.reload()}}
+function finish(){alive=false;$('#hud').style.display='none';let best=Number(localStorage.getItem('rggurun_best')||0);let isBest=score>best;if(isBest){best=score;localStorage.setItem('rggurun_best',String(best))}let names=[...new Set(got)];$('#panel').innerHTML=`<span class="beta">BETA 0.3 · РЕЗУЛЬТАТ</span><h1 class="brand">Ты добрался до РГГУ!</h1><p class="lead">${escapeHtml(playerName)}, твой маршрут завершён. Спасибо за путешествие!</p><div class="stats"><div class="stat"><b>${score}</b><span>очков</span></div><div class="stat"><b>${got.length}</b><span>символов</span></div><div class="stat"><b>${best}</b><span>личный рекорд</span></div></div><b>${isBest?'Новый личный рекорд!':'Твои интересы в этом забеге'}</b><div class="tags">${names.length?names.map(n=>`<span class="tag">${n}</span>`).join(''):'<span class="tag">Попробуй собрать символы направлений в следующем забеге</span>'}</div><p class="lead" style="margin-top:18px">Узнай больше об университете и направлениях подготовки.</p><button class="primary" id="again">Повторить забег</button><p class="small"><a href="https://www.rsuh.ru/" target="_blank" rel="noopener">Официальный сайт РГГУ</a> · <a href="https://www.rsuh.ru/abitur/" target="_blank" rel="noopener">Абитуриентам</a></p><p class="small">Демонстрационная бета-версия независимого проекта, не являющаяся официальным ресурсом РГГУ.</p>`;$('#overlay').style.display='flex';$('#again').onclick=()=>{location.reload()}}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
 if(alive){elapsed+=dt;let progress=Math.min(elapsed/60,1);speed=17+progress*5;$('#timer').textContent='00:'+String(Math.max(0,Math.ceil(60-elapsed))).padStart(2,'0');$('#bar').style.width=(progress*100)+'%';
-let nextStage=progress<.2?0:progress<.42?1:progress<.72?2:3;if(nextStage!==stage){stage=nextStage;beep(440+stage*90,.12);scene.background.set([0x9fc3d6,0x91a9b5,0xb5a58e,0x9cb6c5][stage]);scene.fog.color.copy(scene.background)}
+let nextStage=progress<.2?0:progress<.42?1:progress<.72?2:3;if(nextStage!==stage){stage=nextStage;beep(440+stage*90,.12);scene.background.set([0x9fc3d6,0x91a9b5,0xb5a58e,0x9cb6c5][stage]);scene.fog.color.copy(scene.background);routeSets.forEach((g,i)=>{g.visible=i===stage; if(i===stage)g.position.z=-112;});$('#hint').textContent=['Подмосковье · разгоняйся!','Вокзал · поезд рядом, держись платформы','Москва · впереди центр города','Финиш · РГГУ уже близко!'][stage]}
 player.position.x+=(lane*3-player.position.x)*Math.min(1,dt*13);if(jumping){vy-=19*dt;player.position.y+=vy*dt;if(player.position.y<=0){player.position.y=0;vy=0;jumping=false}}if(sliding>0)sliding-=dt;player.scale.y=sliding>0?.58:1;
-legs[0].rotation.x=Math.sin(elapsed*15)*.65;legs[1].rotation.x=-Math.sin(elapsed*15)*.65;arms[0].rotation.x=-legs[0].rotation.x*.7;arms[1].rotation.x=-legs[1].rotation.x*.7;player.rotation.z+=(lane*.035-player.rotation.z)*dt*7;
+legs[0].rotation.x=Math.sin(elapsed*15)*.65;legs[1].rotation.x=-Math.sin(elapsed*15)*.65;arms[0].rotation.x=-legs[0].rotation.x*.7;arms[1].rotation.x=-legs[1].rotation.x*.7;player.rotation.z+=(lane*.055-player.rotation.z)*dt*7;player.rotation.x+=((sliding>0?.22:0)-player.rotation.x)*dt*8;
 spawnClock-=dt;if(spawnClock<=0){let l=Math.floor(Math.random()*3)-1;if(Math.random()<.66)spawnObstacle(l,-85);else spawnCollect(l,-85);if(Math.random()<.5)spawnCollect(Math.floor(Math.random()*3)-1,-91);spawnClock=Math.max(.48,1.05-progress*.35)}
 for(let o of [...obstacles]){o.position.z+=speed*dt;if(o.position.z>7){scene.remove(o);obstacles.splice(obstacles.indexOf(o),1);continue}if(!o.userData.hit&&Math.abs(o.position.z-player.position.z)<.85&&Math.abs(o.position.x-player.position.x)<1.1){let safe=o.userData.type===1?sliding>0:jumping&&player.position.y>.8;if(!safe){o.userData.hit=true;beep(130,.2);finish();break}}}
 for(let c of [...collectibles]){c.position.z+=speed*dt;c.rotation.y+=dt*2.5;if(c.position.z>7){scene.remove(c);collectibles.splice(collectibles.indexOf(c),1);continue}if(!c.userData.collected&&Math.abs(c.position.z-player.position.z)<1&&Math.abs(c.position.x-player.position.x)<1.15){c.userData.collected=true;score+=100;got.push(c.userData.name);$('#score').textContent=score;$('#symbols').textContent=got.length;beep(820,.09);scene.remove(c);collectibles.splice(collectibles.indexOf(c),1)}}
